@@ -38,21 +38,19 @@ def find_task(tasks, task_id):
 # ---------- Validation ----------
 
 def validate_task(data):
-    """
-    Return an error message (str) if the data is invalid, or None if it's valid.
-
-    TODO:
-    ...
-    """
+    """Return an error message (str) if the data is invalid, or None if it's valid."""
     if data is None:
         return "Request body must be JSON"
 
     for field in REQUIRED_FIELDS:
-        if field not in data or str(data[field]).strip() == "":
+        if field not in data or data[field] is None or str(data[field]).strip() == "":
             return f"Field '{field}' is required"
 
-        if data["status"] not in VALID_STATUSES:
-            return f"Invalid status. Use one of: {VALID_STATUSES}"
+    if not isinstance(data["id"], int) or isinstance(data["id"], bool):
+        return "Field 'id' must be an integer"
+
+    if data["status"] not in VALID_STATUSES:
+        return f"Invalid status. Use one of: {VALID_STATUSES}"
 
     return None
 
@@ -61,7 +59,7 @@ def validate_task(data):
 
 @app.route("/tasks", methods=["GET"])
 def get_tasks():
-    """Model endpoint: list tasks, optionally filtered by ?status=..."""
+    """List all tasks, optionally filtered by the ?status= query parameter."""
     tasks = load_tasks()
     status = request.args.get("status")
 
@@ -75,12 +73,7 @@ def get_tasks():
 
 @app.route("/tasks", methods=["POST"])
 def create_task():
-    """
-    TODO:
-    1. Get the JSON body with request.get_json().
-    ...
-    5. Return the new task with 201 (Created).
-    """
+    """Create a new task after validating its fields and checking for duplicate ids."""
     data = request.get_json(silent=True)
 
     error = validate_task(data)
@@ -102,16 +95,10 @@ def create_task():
     save_tasks(tasks)
     return jsonify(new_task), 201
 
+
 @app.route("/tasks/<int:task_id>", methods=["PUT"])
 def update_task(task_id):
-    """
-    TODO:
-    1. Load tasks and find the one with task_id. If it doesn't exist -> 404.
-    2. Get the JSON body and validate it.                   
-        Question for you: should the client be allowed to change the id? 🤔
-    3. Update title, description and status. Save.
-    4. Return the updated task with 200.
-    """
+    """Update the title, description and status of an existing task. The id comes from the URL."""
     tasks = load_tasks()
     task = find_task(tasks, task_id)
     if task is None:
@@ -136,12 +123,7 @@ def update_task(task_id):
 
 @app.route("/tasks/<int:task_id>", methods=["DELETE"])
 def delete_task(task_id):
-    """
-    TODO:
-    1. Load tasks and find the one with task_id. If it doesn't exist -> 404.
-    2. Remove it from the list. Save.
-    3. Return a confirmation message with 200.
-    """
+    """Delete an existing task by its id."""
     tasks = load_tasks()
     task = find_task(tasks, task_id)
     if task is None:
