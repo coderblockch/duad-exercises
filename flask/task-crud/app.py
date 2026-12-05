@@ -49,6 +49,9 @@ def validate_task(data):
     if not isinstance(data["id"], int) or isinstance(data["id"], bool):
         return "Field 'id' must be an integer"
 
+    if data["id"] <= 0:
+        return "Field 'id' must be a positive integer"
+
     if data["status"] not in VALID_STATUSES:
         return f"Invalid status. Use one of: {VALID_STATUSES}"
 
